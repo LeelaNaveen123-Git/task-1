@@ -1,15 +1,41 @@
-data "aws_eks_cluster_auth" "addons" {
+
+# ============================================================
+# AWS PROVIDER
+# ============================================================
+
+provider "aws" {
+  region = var.aws_region
+
+  default_tags {
+    tags = var.common_tags
+  }
+}
+
+# ============================================================
+# EKS CLUSTER DATA SOURCE
+# ============================================================
+
+data "aws_eks_cluster" "target" {
+  count = var.deploy_eks_addons ? 1 : 0
+
   name = var.eks_addons_cluster_name
 }
 
 # ============================================================
-# HELM PROVIDER CONFIGURATION
+# HELM PROVIDER
 # ============================================================
+
 provider "helm" {
-  # FIX: Restored the proper assignment operator (=) for the configuration map
   kubernetes = {
-    host                   = module.eks["main"].cluster_endpoint
-    cluster_ca_certificate = base64decode(module.eks["main"].cluster_certificate_authority_data)
+    host = var.deploy_eks_addons ? (
+      data.aws_eks_cluster.target[0].endpoint
+    ) : "https://127.0.0.1:65535"
+
+    cluster_ca_certificate = var.deploy_eks_addons ? (
+      base64decode(
+        data.aws_eks_cluster.target[0].certificate_authority[0].data
+      )
+    ) : null
 
     exec = {
       api_version = "client.authentication.k8s.io/v1"
@@ -28,12 +54,19 @@ provider "helm" {
 }
 
 # ============================================================
-# KUBERNETES PROVIDER CONFIGURATION
+# KUBERNETES PROVIDER
 # ============================================================
+
 provider "kubernetes" {
-  # FIX: Targeted the exact ["main"] index key to extract clean payload strings
-  host                   = module.eks["main"].cluster_endpoint
-  cluster_ca_certificate = base64decode(module.eks["main"].cluster_certificate_authority_data)
+  host = var.deploy_eks_addons ? (
+    data.aws_eks_cluster.target[0].endpoint
+  ) : "https://127.0.0.1:65535"
+
+  cluster_ca_certificate = var.deploy_eks_addons ? (
+    base64decode(
+      data.aws_eks_cluster.target[0].certificate_authority[0].data
+    )
+  ) : null
 
   exec {
     api_version = "client.authentication.k8s.io/v1"

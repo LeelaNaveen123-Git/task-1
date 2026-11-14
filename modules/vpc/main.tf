@@ -62,9 +62,12 @@ resource "aws_subnet" "private" {
   tags = merge(
     var.tags,
     {
-      Name                              = "${var.name}-private-${each.key}"
+      Name = "${var.name}-private-${each.key}"
+
       "kubernetes.io/role/internal-elb" = "1"
-      "karpenter.sh/discovery"          = "myapp-dev-main"
+    },
+    var.karpenter_discovery_tag == null ? {} : {
+      "karpenter.sh/discovery" = var.karpenter_discovery_tag
     }
   )
 }
@@ -100,7 +103,7 @@ resource "aws_nat_gateway" "this" {
 
   subnet_id = var.single_nat_gateway ? (
     aws_subnet.public[var.azs[0]].id
-  ) : (
+    ) : (
     aws_subnet.public[var.azs[count.index]].id
   )
 
@@ -181,7 +184,7 @@ resource "aws_route" "private_nat" {
 
   nat_gateway_id = var.single_nat_gateway ? (
     aws_nat_gateway.this[0].id
-  ) : (
+    ) : (
     aws_nat_gateway.this[index(var.azs, each.key)].id
   )
 }

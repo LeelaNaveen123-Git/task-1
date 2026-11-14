@@ -23,10 +23,10 @@ output "kms_key_id" {
   value = (
     var.enable_encryption
     ? (
-        var.kms_key_arn != null
-        ? var.kms_key_arn
-        : aws_kms_key.this[0].key_id
-      )
+      var.kms_key_arn != null
+      ? var.kms_key_arn
+      : aws_kms_key.this[0].key_id
+    )
     : null
   )
 }
@@ -36,10 +36,10 @@ output "kms_key_arn" {
   value = (
     var.enable_encryption
     ? (
-        var.kms_key_arn != null
-        ? var.kms_key_arn
-        : aws_kms_key.this[0].arn
-      )
+      var.kms_key_arn != null
+      ? var.kms_key_arn
+      : aws_kms_key.this[0].arn
+    )
     : null
   )
 }

@@ -1,3 +1,4 @@
+
 # ============================================================
 # EKS CLUSTER
 # ============================================================
@@ -8,7 +9,7 @@ variable "cluster_name" {
 }
 
 variable "kubernetes_version" {
-  description = "Kubernetes version"
+  description = "EKS Kubernetes version"
   type        = string
 }
 
@@ -46,7 +47,7 @@ variable "endpoint_private_access" {
 }
 
 variable "public_access_cidrs" {
-  description = "CIDR blocks allowed to access the public EKS endpoint"
+  description = "Allowed public endpoint CIDRs"
   type        = list(string)
 }
 
@@ -55,41 +56,53 @@ variable "public_access_cidrs" {
 # ============================================================
 
 variable "cluster_iam_role_arn" {
-  description = "Existing EKS cluster IAM role ARN"
+  description = "Existing cluster IAM role ARN; null creates a role"
   type        = string
+  default     = null
+  nullable    = true
 }
 
 variable "cluster_iam_role_additional_policies" {
-  description = "Additional policies for EKS cluster IAM role"
+  description = "Additional managed policies for cluster IAM role"
   type        = map(string)
-
-  default = {}
+  default     = {}
 }
 
 # ============================================================
 # KMS
 # ============================================================
 
-variable "create_kms_key" {
-  description = "Create KMS key for EKS secrets encryption"
-  type        = bool
+variable "kms_key_arn" {
+  description = "Existing customer-managed KMS key ARN"
+  type        = string
+  default     = null
+  nullable    = true
+}
 
-  default = true
+variable "attach_encryption_policy" {
+  description = "Attach EKS encryption permissions to cluster IAM role"
+  type        = bool
+  default     = true
 }
 
 # ============================================================
-# EKS ADDONS
+# EKS ADD-ONS
 # ============================================================
 
+
+
 variable "cluster_addons" {
-  description = "EKS cluster addons"
+  description = "Configuration for EKS managed add-ons"
 
   type = map(object({
-    most_recent = optional(bool, true)
+    most_recent    = bool
+    before_compute = optional(bool, false)
   }))
 
   default = {}
 }
+
+
 
 # ============================================================
 # EKS NODE GROUPS
@@ -100,52 +113,24 @@ variable "node_groups" {
 
   type = map(object({
 
-    # --------------------------------------------------------
-    # CUSTOM AMI
-    # --------------------------------------------------------
-
-    ami_id = optional(string)
-
-    # --------------------------------------------------------
-    # INSTANCE
-    # --------------------------------------------------------
+    ami_id = optional(string, null)
 
     instance_types = list(string)
-
-    # --------------------------------------------------------
-    # SCALING
-    # --------------------------------------------------------
 
     min_size     = number
     max_size     = number
     desired_size = number
 
-    # --------------------------------------------------------
-    # CAPACITY
-    # --------------------------------------------------------
-
     capacity_type = string
-
-    # --------------------------------------------------------
-    # STORAGE
-    # --------------------------------------------------------
 
     disk_size = number
 
-    # --------------------------------------------------------
-    # IAM
-    # --------------------------------------------------------
-
-    iam_role_arn = string
+    iam_role_arn = optional(string, null)
 
     iam_role_additional_policies = optional(
       map(string),
       {}
     )
-
-    # --------------------------------------------------------
-    # LAUNCH TEMPLATE
-    # --------------------------------------------------------
 
     launch_template_name = string
   }))
@@ -160,8 +145,7 @@ variable "node_groups" {
 variable "access_entries" {
   description = "EKS access entries"
   type        = any
-
-  default = {}
+  default     = {}
 }
 
 # ============================================================
@@ -169,8 +153,7 @@ variable "access_entries" {
 # ============================================================
 
 variable "tags" {
-  description = "Tags for EKS resources"
+  description = "EKS resource tags"
   type        = map(string)
-
-  default = {}
+  default     = {}
 }

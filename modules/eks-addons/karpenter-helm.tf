@@ -1,3 +1,27 @@
+
+# ============================================================
+# KARPENTER CRD HELM RELEASE
+# ============================================================
+
+resource "helm_release" "karpenter_crd" {
+  name             = "karpenter-crd"
+  namespace        = "kube-system"
+  create_namespace = false
+
+  repository = "oci://public.ecr.aws/karpenter"
+  chart      = "karpenter-crd"
+  version    = var.karpenter_version
+
+  wait    = true
+  timeout = 600
+
+  cleanup_on_fail = true
+}
+
+# ============================================================
+# KARPENTER CONTROLLER HELM RELEASE
+# ============================================================
+
 resource "helm_release" "karpenter" {
   name             = "karpenter"
   namespace        = "kube-system"
@@ -9,26 +33,30 @@ resource "helm_release" "karpenter" {
 
   wait    = true
   timeout = 600
-  # ============================================================
-  # CLEAN VALUES BLOCK (BYPASSES ALL SET SYNTAX ERRORS)
-  # ============================================================
+
+  cleanup_on_fail = true
+
   values = [
     yamlencode({
       replicas = 1
 
       settings = {
-        clusterName = var.cluster_name
-        # REMOVED SQS QUEUE TO UNBLOCK THE INITIALIZATION LOOP
+        clusterName       = var.cluster_name
+        interruptionQueue = "${var.cluster_name}-karpenter"
       }
+
       serviceAccount = {
-        name = "karpenter"
+        create = true
+        name   = "karpenter"
       }
+
       controller = {
         resources = {
           requests = {
             cpu    = "100m"
             memory = "256Mi"
           }
+
           limits = {
             cpu    = "500m"
             memory = "512Mi"
@@ -37,10 +65,13 @@ resource "helm_release" "karpenter" {
       }
     })
   ]
-  # ============================================================
-  # DEPENDENCIES
-  # ============================================================
+
   depends_on = [
-    aws_iam_role_policy_attachment.karpenter_controller_extra
+    helm_release.karpenter_crd,
+
+    aws_iam_role_policy_attachment.karpenter_controller,
+    aws_iam_role_policy_attachment.karpenter_controller_extra,
+
+    aws_eks_pod_identity_association.karpenter
   ]
 }

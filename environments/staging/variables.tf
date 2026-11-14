@@ -193,55 +193,28 @@ variable "ec2_instances" {
 # EKS
 # ============================================================
 
+
 variable "eks_clusters" {
   description = "EKS cluster configuration"
 
   type = map(object({
-
-    kubernetes_version = string
-
-    vpc_name = string
-
-    endpoint_public_access = bool
-
+    kubernetes_version      = string
+    vpc_name                = string
+    endpoint_public_access  = bool
     endpoint_private_access = bool
-
-    public_access_cidrs = list(string)
-
-    cluster_iam_role_arn = string
-
-    cluster_iam_role_additional_policies = optional(
-      map(string),
-      {}
-    )
-
-    create_kms_key = bool
+    public_access_cidrs     = list(string)
 
     cluster_addons = map(object({
       most_recent = optional(bool, true)
     }))
 
     node_groups = map(object({
-
-      instance_types = list(string)
-
-      min_size = number
-
-      max_size = number
-
-      desired_size = number
-
-      capacity_type = string
-
-      disk_size = number
-
-      iam_role_arn = string
-
-      iam_role_additional_policies = optional(
-        map(string),
-        {}
-      )
-
+      instance_types       = list(string)
+      min_size             = number
+      max_size             = number
+      desired_size         = number
+      capacity_type        = string
+      disk_size            = number
       launch_template_name = string
     }))
 

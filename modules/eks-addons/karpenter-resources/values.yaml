@@ -1,15 +1,27 @@
+
 clusterName: ""
-nodeRole: ""
-discoveryTag: ""
 
-instanceCategories:
-  - c
-  - m
-  - r
+nodeRoleName: ""
 
-capacityTypes:
-  - on-demand
+amiAlias: "al2023@latest"
 
-cpuLimit: "16"
+commonTags: {}
 
-expireAfter: "720h"
+nodePool:
+  instanceCategories:
+    - c
+    - m
+    - r
+
+  capacityTypes:
+    - on-demand
+    - spot
+
+  architectures:
+    - amd64
+
+  cpuLimit: "100"
+
+  consolidationPolicy: WhenEmptyOrUnderutilized
+
+  consolidateAfter: 1m

@@ -1,5 +1,6 @@
+
 # ============================================================
-# TRUST POLICIES / ASSUME ROLE DOCUMENTS
+# KARPENTER CONTROLLER TRUST POLICY - EKS POD IDENTITY
 # ============================================================
 
 data "aws_iam_policy_document" "karpenter_controller_assume_role" {
@@ -7,12 +8,8 @@ data "aws_iam_policy_document" "karpenter_controller_assume_role" {
     effect = "Allow"
 
     principals {
-      type = "Service"
-
-      # FIX: Restored the exact, clean string identifier for EKS Pod Identity
-      identifiers = [
-        "pods.eks.amazonaws.com"
-      ]
+      type        = "Service"
+      identifiers = ["pods.eks.amazonaws.com"]
     }
 
     actions = [
@@ -22,17 +19,17 @@ data "aws_iam_policy_document" "karpenter_controller_assume_role" {
   }
 }
 
+# ============================================================
+# KARPENTER NODE TRUST POLICY
+# ============================================================
+
 data "aws_iam_policy_document" "karpenter_node_assume_role" {
   statement {
     effect = "Allow"
 
     principals {
-      type = "Service"
-
-      # FIX: Restored the exact, clean string identifier for EC2 Subsystems
-      identifiers = [
-        "ec2.amazonaws.com"
-      ]
+      type        = "Service"
+      identifiers = ["ec2.amazonaws.com"]
     }
 
     actions = [
@@ -42,7 +39,7 @@ data "aws_iam_policy_document" "karpenter_node_assume_role" {
 }
 
 # ============================================================
-# KARPENTER NODE ROLE & ATTACHMENTS
+# KARPENTER NODE IAM ROLE
 # ============================================================
 
 resource "aws_iam_role" "karpenter_node" {
@@ -52,15 +49,16 @@ resource "aws_iam_role" "karpenter_node" {
     data.aws_iam_policy_document.karpenter_node_assume_role.json
   )
 
-  tags = merge(
-    var.common_tags,
-    {
-      Name      = "${var.cluster_name}-karpenter-node"
-      Component = "karpenter"
-      ManagedBy = "Terraform"
-    }
-  )
+  tags = merge(var.common_tags, {
+    Name      = "${var.cluster_name}-karpenter-node"
+    Component = "karpenter"
+    ManagedBy = "Terraform"
+  })
 }
+
+# ============================================================
+# NODE ROLE POLICIES
+# ============================================================
 
 resource "aws_iam_role_policy_attachment" "karpenter_node_cni" {
   role       = aws_iam_role.karpenter_node.name
@@ -83,7 +81,7 @@ resource "aws_iam_role_policy_attachment" "karpenter_node_ssm" {
 }
 
 # ============================================================
-# KARPENTER CONTROLLER ROLE & ATTACHMENTS
+# KARPENTER CONTROLLER IAM ROLE
 # ============================================================
 
 resource "aws_iam_role" "karpenter_controller" {
@@ -93,51 +91,48 @@ resource "aws_iam_role" "karpenter_controller" {
     data.aws_iam_policy_document.karpenter_controller_assume_role.json
   )
 
-  tags = merge(
-    var.common_tags,
-    {
-      Name      = "${var.cluster_name}-karpenter-controller"
-      Component = "karpenter"
-      ManagedBy = "Terraform"
-    }
-  )
+  tags = merge(var.common_tags, {
+    Name      = "${var.cluster_name}-karpenter-controller"
+    Component = "karpenter"
+    ManagedBy = "Terraform"
+  })
 }
 
-resource "aws_iam_policy" "karpenter_controller" {
-  name = "${var.cluster_name}-karpenter-controller"
+# ============================================================
+# BASE CONTROLLER POLICY
+# ============================================================
 
-  description = "IAM policy for Karpenter controller"
+resource "aws_iam_policy" "karpenter_controller" {
+  name        = "${var.cluster_name}-karpenter-controller"
+  description = "Karpenter controller EC2 and SSM permissions"
 
   policy = file(
     "${path.module}/policies/karpenter-controller.json"
   )
 
-  tags = merge(
-    var.common_tags,
-    {
-      Name      = "${var.cluster_name}-karpenter-controller-policy"
-      Component = "karpenter"
-      ManagedBy = "Terraform"
-    }
-  )
+  tags = merge(var.common_tags, {
+    Name      = "${var.cluster_name}-karpenter-controller-policy"
+    Component = "karpenter"
+    ManagedBy = "Terraform"
+  })
 }
 
 resource "aws_iam_role_policy_attachment" "karpenter_controller" {
-  role = aws_iam_role.karpenter_controller.name
-
+  role       = aws_iam_role.karpenter_controller.name
   policy_arn = aws_iam_policy.karpenter_controller.arn
 }
 
 # ============================================================
-# EXTRA CONTROLLER PERMISSIONS (FIX FOR EKS, EC2, IAM, PRICING, & SQS)
+# EXTRA CONTROLLER POLICY
 # ============================================================
 
 resource "aws_iam_policy" "karpenter_controller_extra" {
   name        = "${var.cluster_name}-karpenter-controller-extra"
-  description = "Allows Karpenter to manage cluster nodes, IAM profiles, billing data, and SQS queues"
+  description = "Karpenter EKS, IAM, SQS and pricing permissions"
 
   policy = jsonencode({
     Version = "2012-10-17"
+
     Statement = [
       {
         Sid      = "AllowEKSClusterDiscovery"
@@ -145,29 +140,34 @@ resource "aws_iam_policy" "karpenter_controller_extra" {
         Action   = ["eks:DescribeCluster"]
         Resource = "*"
       },
+
       {
-        Sid      = "AllowEC2FleetDiscoveryAndMutation"
-        Effect   = "Allow"
-        Action   = [
-          "ec2:DescribeImages",
-          "ec2:DescribeInstances",
-          "ec2:DescribeInstanceTypes",
+        Sid    = "AllowEC2Discovery"
+        Effect = "Allow"
+
+        Action = [
           "ec2:DescribeInstanceTypeOfferings",
           "ec2:DescribeAvailabilityZones",
-          "ec2:DescribeSecurityGroups",
+          "ec2:DescribeSpotPriceHistory",
+          "ec2:DescribeInstanceTypes",
+          "ec2:DescribeInstances",
           "ec2:DescribeSubnets",
-          "ec2:DescribeLaunchTemplates",
-          "ec2:CreateLaunchTemplate",
-          "ec2:DeleteLaunchTemplate",
-          "ec2:RunInstances",
-          "ec2:TerminateInstances"
+          "ec2:DescribeSecurityGroups",
+          "ec2:DescribeImages",
+          "ec2:DescribeTags",
+          "ec2:DescribeVpcs",
+          "ec2:DescribeVolumes",
+          "ec2:DescribeCapacityReservations"
         ]
+
         Resource = "*"
       },
+
       {
-        Sid      = "AllowIAMInstanceProfileManagement"
-        Effect   = "Allow"
-        Action   = [
+        Sid    = "AllowInstanceProfileManagement"
+        Effect = "Allow"
+
+        Action = [
           "iam:CreateInstanceProfile",
           "iam:DeleteInstanceProfile",
           "iam:GetInstanceProfile",
@@ -176,28 +176,50 @@ resource "aws_iam_policy" "karpenter_controller_extra" {
           "iam:RemoveRoleFromInstanceProfile",
           "iam:TagInstanceProfile"
         ]
+
         Resource = "*"
       },
+
       {
-        Sid      = "AllowAWSPriceDiscovery"
+        Sid      = "AllowPassKarpenterNodeRole"
         Effect   = "Allow"
-        Action   = [
-          "pricing:GetProducts"
-        ]
-        Resource = "*"
+        Action   = ["iam:PassRole"]
+        Resource = aws_iam_role.karpenter_node.arn
+
+        Condition = {
+          StringEquals = {
+            "iam:PassedToService" = "ec2.amazonaws.com"
+          }
+        }
       },
+
       {
-        Sid      = "AllowSQSInterruptionQueueManagement"
-        Effect   = "Allow"
-        Action   = [
+        Sid    = "AllowInterruptionQueueAccess"
+        Effect = "Allow"
+
+        Action = [
           "sqs:GetQueueUrl",
           "sqs:GetQueueAttributes",
           "sqs:ReceiveMessage",
           "sqs:DeleteMessage"
         ]
+
+        Resource = aws_sqs_queue.karpenter_interruption.arn
+      },
+
+      {
+        Sid      = "AllowPricingDiscovery"
+        Effect   = "Allow"
+        Action   = ["pricing:GetProducts"]
         Resource = "*"
       }
     ]
+  })
+
+  tags = merge(var.common_tags, {
+    Name      = "${var.cluster_name}-karpenter-controller-extra"
+    Component = "karpenter"
+    ManagedBy = "Terraform"
   })
 }
 

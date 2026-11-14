@@ -141,10 +141,10 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
       kms_master_key_id = (
         var.enable_encryption
         ? (
-            var.kms_key_arn != null
-            ? var.kms_key_arn
-            : aws_kms_key.this[0].arn
-          )
+          var.kms_key_arn != null
+          ? var.kms_key_arn
+          : aws_kms_key.this[0].arn
+        )
         : null
       )
     }

@@ -29,3 +29,7 @@ Thumbs.db
 environments/dev/terraform-state.json
 iam-search.txt
 environments/dev/scale-test.yaml
+
+# Local Terraform state backups
+*state-backup*.json
+dev-state-backup.json

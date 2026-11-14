@@ -52,3 +52,8 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+variable "karpenter_discovery_tag" {
+  description = "EKS cluster name for Karpenter subnet discovery"
+  type        = string
+  default     = null
+}

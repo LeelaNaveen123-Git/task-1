@@ -27,9 +27,9 @@ output "eks_clusters" {
   value = {
     for name, cluster in module.eks :
     name => {
-      cluster_nasme = cluster.cluster_name
-      version       = cluster.cluster_version
-      endpoint      = cluster.cluster_endpoint
+      cluster_name = cluster.cluster_name
+      version      = cluster.cluster_version
+      endpoint     = cluster.cluster_endpoint
     }
   }
 }

@@ -189,6 +189,7 @@ variable "eks_clusters" {
 
     cluster_addons = optional(map(object({
       most_recent = optional(bool, true)
+      before_compute = optional(bool, false)
     })), {})
 
     # --------------------------------------------------------

@@ -15,7 +15,7 @@ module "vpc" {
   single_nat_gateway      = each.value.single_nat_gateway
   enable_dns_support      = each.value.enable_dns_support
   enable_dns_hostnames    = each.value.enable_dns_hostnames
-  karpenter_discovery_tag = lookup(var.common_tags, "karpenter.sh/discovery", null)
+  karpenter_discovery_tag = "${var.project_name}-${var.environment}-main"
 
   tags = merge(var.common_tags, {
     VPC = each.key
@@ -108,7 +108,7 @@ module "ec2" {
   associate_public_ip = each.value.associate_public_ip
   key_name            = each.value.key_name
 
-  iam_instance_profile = null
+  iam_instance_profile = module.iam[each.value.iam_role_name].instance_profile_name
 
   root_volume_size = each.value.root_volume_size
   root_volume_type = each.value.root_volume_type

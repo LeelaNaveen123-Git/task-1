@@ -22,7 +22,7 @@ resource "helm_release" "karpenter_resources" {
     yamlencode({
       clusterName  = var.cluster_name
       nodeRoleName = module.karpenter.node_iam_role_name
-      amiAlias     = "al2023@latest" # pinned in the next step
+      amiAlias     = "al2023@v20261220" # pinned in the next step
 
       commonTags = var.common_tags
 

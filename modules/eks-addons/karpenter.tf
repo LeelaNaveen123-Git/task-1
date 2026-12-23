@@ -5,6 +5,7 @@ module "karpenter" {
   cluster_name = var.cluster_name
   namespace    = "kube-system"
   queue_name   = "${var.cluster_name}-karpenter"
+  enable_inline_policy = true
 
   node_iam_role_name            = "${var.cluster_name}-karpenter-node"
   node_iam_role_use_name_prefix = false

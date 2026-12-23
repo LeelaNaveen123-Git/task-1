@@ -1,4 +1,3 @@
-
 clusterName: ""
 
 nodeRoleName: ""
@@ -13,15 +12,17 @@ nodePool:
     - m
     - r
 
+  instanceTypes:
+    - m7i-flex.large
+
   capacityTypes:
     - on-demand
-    - spot
 
   architectures:
     - amd64
 
-  cpuLimit: "100"
+  cpuLimit: "8"
 
   consolidationPolicy: WhenEmptyOrUnderutilized
 
-  consolidateAfter: 1m
+  consolidateAfter: 5m

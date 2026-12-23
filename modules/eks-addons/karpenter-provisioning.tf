@@ -1,4 +1,3 @@
-
 # ============================================================
 # KARPENTER PROVISIONING RESOURCES
 # ============================================================
@@ -22,20 +21,21 @@ resource "helm_release" "karpenter_resources" {
   values = [
     yamlencode({
       clusterName  = var.cluster_name
-      nodeRoleName = aws_iam_role.karpenter_node.name
-      amiAlias     = "al2023@latest"
+      nodeRoleName = module.karpenter.node_iam_role_name
+      amiAlias     = "al2023@v20261220" # pinned in the next step
 
       commonTags = var.common_tags
 
       nodePool = {
         instanceCategories = ["c", "m", "r"]
-        capacityTypes      = ["on-demand", "spot"]
+        instanceTypes      = ["m7i-flex.large"] # must be Free Tier eligible
+        capacityTypes      = ["on-demand"]
         architectures      = ["amd64"]
 
-        cpuLimit = "100"
+        cpuLimit = "8" # up to four m7i-flex.large nodes
 
         consolidationPolicy = "WhenEmptyOrUnderutilized"
-        consolidateAfter    = "1m"
+        consolidateAfter    = "5m"
       }
     })
   ]
@@ -43,10 +43,6 @@ resource "helm_release" "karpenter_resources" {
   depends_on = [
     helm_release.karpenter_crd,
     helm_release.karpenter,
-
-    aws_iam_role_policy_attachment.karpenter_node_cni,
-    aws_iam_role_policy_attachment.karpenter_node_worker,
-    aws_iam_role_policy_attachment.karpenter_node_ecr,
-    aws_iam_role_policy_attachment.karpenter_node_ssm
+    module.karpenter
   ]
 }

@@ -42,7 +42,7 @@ resource "helm_release" "karpenter" {
 
       settings = {
         clusterName       = var.cluster_name
-        interruptionQueue = "${var.cluster_name}-karpenter"
+        interruptionQueue = module.karpenter.queue_name
       }
 
       serviceAccount = {
@@ -68,10 +68,6 @@ resource "helm_release" "karpenter" {
 
   depends_on = [
     helm_release.karpenter_crd,
-
-    aws_iam_role_policy_attachment.karpenter_controller,
-    aws_iam_role_policy_attachment.karpenter_controller_extra,
-
-    aws_eks_pod_identity_association.karpenter
+    module.karpenter
   ]
 }

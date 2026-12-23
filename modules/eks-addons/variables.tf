@@ -29,3 +29,7 @@ variable "common_tags" {
   type        = map(string)
   default     = {}
 }
+variable "vpc_id" {
+  description = "VPC ID for the AWS Load Balancer Controller"
+  type        = string
+}

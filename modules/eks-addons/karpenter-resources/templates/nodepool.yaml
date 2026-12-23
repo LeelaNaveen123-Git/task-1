@@ -23,6 +23,10 @@ spec:
           operator: In
           values:
 {{ toYaml .Values.nodePool.architectures | indent 12 }}
+        - key: node.kubernetes.io/instance-type
+          operator: In
+          values:
+{{ toYaml .Values.nodePool.instanceTypes | indent 12 }}
   limits:
     cpu: {{ .Values.nodePool.cpuLimit | quote }}
   disruption:

@@ -1,4 +1,3 @@
-
 # ============================================================
 # KARPENTER PROVISIONING RESOURCES
 # ============================================================
@@ -23,19 +22,20 @@ resource "helm_release" "karpenter_resources" {
     yamlencode({
       clusterName  = var.cluster_name
       nodeRoleName = module.karpenter.node_iam_role_name
-      amiAlias     = "al2023@latest"
+      amiAlias     = "al2023@latest" # pinned in the next step
 
       commonTags = var.common_tags
 
       nodePool = {
         instanceCategories = ["c", "m", "r"]
-        capacityTypes      = ["on-demand", "spot"]
+        instanceTypes      = ["m7i-flex.large"] # must be Free Tier eligible
+        capacityTypes      = ["on-demand"]
         architectures      = ["amd64"]
 
-        cpuLimit = "100"
+        cpuLimit = "8" # up to four m7i-flex.large nodes
 
         consolidationPolicy = "WhenEmptyOrUnderutilized"
-        consolidateAfter    = "1m"
+        consolidateAfter    = "5m"
       }
     })
   ]

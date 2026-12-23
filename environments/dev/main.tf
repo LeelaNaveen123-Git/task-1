@@ -233,6 +233,7 @@ module "eks_addons" {
 
   cluster_name = var.eks_addons_cluster_name
   region       = var.aws_region
+  vpc_id = module.vpc[var.eks_clusters[var.eks_addons_cluster_key].vpc_name].vpc_id
 
   kubernetes_version = (
     var.eks_clusters[var.eks_addons_cluster_key].kubernetes_version

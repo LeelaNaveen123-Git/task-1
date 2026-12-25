@@ -1,3 +1,7 @@
+# ============================================================
+# AWS LOAD BALANCER CONTROLLER
+# ============================================================
+
 # IAM role, controller policy and Pod Identity association
 module "aws_lb_controller_pod_identity" {
   source  = "terraform-aws-modules/eks-pod-identity/aws"
@@ -15,6 +19,21 @@ module "aws_lb_controller_pod_identity" {
   }
 
   tags = var.common_tags
+}
+
+# Permission missing from the module's policy
+resource "aws_iam_role_policy" "lbc_sg_quota" {
+  name = "validate-sg-quotas"
+  role = module.aws_lb_controller_pod_identity.iam_role_name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "ec2:ValidateSecurityGroupQuotasForInterface"
+      Resource = "*"
+    }]
+  })
 }
 
 resource "helm_release" "aws_load_balancer_controller" {
@@ -42,5 +61,8 @@ resource "helm_release" "aws_load_balancer_controller" {
     })
   ]
 
-  depends_on = [module.aws_lb_controller_pod_identity]
+  depends_on = [
+    module.aws_lb_controller_pod_identity,
+    aws_iam_role_policy.lbc_sg_quota
+  ]
 }
